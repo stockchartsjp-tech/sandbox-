@@ -78,6 +78,17 @@ python qr1_fetch.py --input 銘柄リスト.xlsx --output 今日の株価.xlsx
 | 値の位置 | ラベルの右隣 | `frame*.html` |
 | 画面の種類 | HTML で描かれている | 値が canvas 描画なら画面からは読めず、通信を読む方式に切り替える |
 
+## Edge が起動しないとき
+
+Edge の窓が空白(about:blank)のまま進まず、コマンドプロンプトに「ブラウザを起動しました。」が出ない場合は、スクリプトが Edge を操作できていません。会社のPCでは、グループポリシーで Edge のリモート操作(RemoteDebuggingAllowed)が禁止されていることがあります【推測】。
+
+確かめ方:Edge のアドレス欄に `edge://policy` と入れ、`RemoteDebuggingAllowed` が「false」になっていればこれが原因です。その場合は情報システム担当に相談するか、Playwright 付属の Chromium を使います。
+
+```powershell
+python -m playwright install chromium
+python qr1_fetch.py --channel chromium --manual-login --inspect 7203
+```
+
 ## 既知の制約
 
 - 画面を1銘柄ずつ切り替えるので、銘柄が多いと時間がかかります(1銘柄あたり数秒)。

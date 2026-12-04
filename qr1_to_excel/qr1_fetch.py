@@ -334,7 +334,14 @@ def main() -> None:
             launch_kw["executable_path"] = args.executable_path
         elif args.channel != "chromium":
             launch_kw["channel"] = args.channel
-        ctx = pw.chromium.launch_persistent_context(str(args.profile), **launch_kw)
+        print(f"ブラウザ({args.channel})を起動しています…(最大60秒)")
+        try:
+            ctx = pw.chromium.launch_persistent_context(str(args.profile), timeout=60_000, **launch_kw)
+        except Exception as e:
+            sys.exit(f"ブラウザを起動できませんでした: {type(e).__name__}: {str(e)[:300]}\n"
+                     "Edge が空白(about:blank)のまま止まる場合、会社のポリシーで自動操作が"
+                     "禁止されている可能性があります。README の「Edge が起動しないとき」を参照。")
+        print("ブラウザを起動しました。")
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         try:
             login(page, cfg, args.manual_login)
