@@ -1,0 +1,6 @@
+# Qr1 の取得結果・調査結果・ログイン状態は相場データやセッションを含むので入れない
+qr1_to_excel/inspect_out/
+qr1_to_excel/.qr1_profile/
+結果_*.xlsx
+__pycache__/
+.env

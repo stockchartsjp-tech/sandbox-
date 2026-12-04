@@ -1,0 +1,30 @@
+{
+  "_説明": "Qr1 の画面部品の指定。【推測】と書いた値は実画面を見ずに置いた仮の値。--inspect の結果を見て書き換える。",
+
+  "login_url": "https://qrx.market.quick.co.jp/home/member/qrx/common/docs/start_sa.html",
+  "screen_url": "https://qrx.market.quick.co.jp/home/member/qrx/standard/controller/qrx.do?zoom=2&qrdmode=1&called=sa&gver=26000000",
+
+  "login": {
+    "_推測": "【推測】ログイン画面の入力欄。name 属性が分かったら絞り込む。",
+    "user_selector": "input[type='text'], input[name*='user' i], input[name*='id' i]",
+    "pass_selector": "input[type='password']",
+    "submit_selector": "button[type='submit'], input[type='submit'], input[type='image'], a:has-text('ログイン'), button:has-text('ログイン')",
+    "wait_after_ms": 3000
+  },
+
+  "code_input": {
+    "_推測": "【推測】銘柄コードを入れる欄。frame_url_contains はフレーム内にある場合にそのURLの一部を書く。",
+    "frame_url_contains": null,
+    "selector": "input[type='text']",
+    "press": "Enter",
+    "wait_after_ms": 2000
+  },
+
+  "items": {
+    "_説明": "Excelの見出しと取り方の対応。ここに無い見出しは、画面上で同じ文字のラベルを探し、その隣の値を読む(ラベル探索)。",
+    "_例_selector指定": {"selector": "#price", "frame_url_contains": null},
+    "_例_ラベル名が違う場合": {"label": "現在値"}
+  },
+
+  "number_columns_regex": "^[+\\-]?[0-9,]+(\\.[0-9]+)?$"
+}
