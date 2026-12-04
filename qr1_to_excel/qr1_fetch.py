@@ -251,7 +251,9 @@ def read_item(page: Page, cfg: dict, item: str, code: str = "") -> str | None:
                 continue
             if el:
                 return el.inner_text()
-        return None
+        if "label" not in spec:
+            return None
+        # 部品が見つからなければラベル探索に回す
     label = spec.get("label", item)
     frames = [find_frame(page, spec["frame_url_contains"])] if spec.get("frame_url_contains") else page.frames
     for fr in frames:

@@ -17,79 +17,120 @@
     "wait_after_ms": 3000
   },
   "items": {
-    "_説明": "Excelの見出し → 画面上のラベルと、その何個あとが値か(offset、既定1)。ここに無い見出しは、見出しと同じ文字のラベルを探してすぐ後ろの値を読む。2026-12-04 の7203の画面で確認。",
+    "_説明": "Excelの見出し → 取り方。selector は Qr1 が値の部品に付けている id(comet-v-<任意>-<銘柄>-<項目コード>|…)で探す。{code} は銘柄コードに置き換わる。見つからなければ label(画面のラベルのすぐ後ろの値)で探す。ここに無い見出しは見出しと同じ文字のラベルで探す。2026-12-04 に7203の画面(ids_masked.json)で確認。",
+    "銘柄名": {
+      "selector": "[id*='-{code}-NAME|'], [id*='-{code}/'][id*='-NAME|']"
+    },
+    "現在値": {
+      "selector": "[id*='-{code}-DPP|'], [id*='-{code}/'][id*='-DPP|']"
+    },
+    "現在値時刻": {
+      "selector": "[id*='-{code}-DPP:T|'], [id*='-{code}/'][id*='-DPP:T|']"
+    },
+    "前日比": {
+      "selector": "[id*='-{code}-DYWP|'], [id*='-{code}/'][id*='-DYWP|']"
+    },
+    "騰落率": {
+      "selector": "[id*='-{code}-DYRP|'], [id*='-{code}/'][id*='-DYRP|']"
+    },
     "始値": {
+      "selector": "[id*='-{code}-DOP|'], [id*='-{code}/'][id*='-DOP|']",
       "label": "O"
     },
+    "始値時刻": {
+      "selector": "[id*='-{code}-DOP:T|'], [id*='-{code}/'][id*='-DOP:T|']"
+    },
     "高値": {
+      "selector": "[id*='-{code}-DHP|'], [id*='-{code}/'][id*='-DHP|']",
       "label": "H"
     },
+    "高値時刻": {
+      "selector": "[id*='-{code}-DHP:T|'], [id*='-{code}/'][id*='-DHP:T|']"
+    },
     "安値": {
+      "selector": "[id*='-{code}-DLP|'], [id*='-{code}/'][id*='-DLP|']",
       "label": "L"
     },
-    "始値時刻": {
-      "label": "O",
-      "offset": 2
-    },
-    "高値時刻": {
-      "label": "H",
-      "offset": 2
-    },
     "安値時刻": {
-      "label": "L",
-      "offset": 2
+      "selector": "[id*='-{code}-DLP:T|'], [id*='-{code}/'][id*='-DLP:T|']"
     },
     "出来高": {
-      "label": "売買高(千株)"
-    },
-    "売買高": {
+      "selector": "[id*='-{code}-DV|'], [id*='-{code}/'][id*='-DV|']",
       "label": "売買高(千株)"
     },
     "売買代金": {
+      "selector": "[id*='-{code}-DJ|'], [id*='-{code}/'][id*='-DJ|']",
       "label": "売買代金(百万円)"
     },
     "時価総額": {
+      "selector": "[id*='-{code}-MKCP|'], [id*='-{code}/'][id*='-MKCP|']",
       "label": "時価総額(億円)"
     },
+    "PER": {
+      "selector": "[id*='-{code}-RPER|'], [id*='-{code}/'][id*='-RPER|']",
+      "label": "PER"
+    },
+    "PBR": {
+      "selector": "[id*='-{code}-RPBR|'], [id*='-{code}/'][id*='-RPBR|']",
+      "label": "PBR"
+    },
+    "ROE": {
+      "selector": "[id*='-{code}-ROEL|'], [id*='-{code}/'][id*='-ROEL|']",
+      "label": "ROE"
+    },
     "配当利回り": {
+      "selector": "[id*='-{code}-SYIE|'], [id*='-{code}/'][id*='-SYIE|']",
       "label": "YLD"
     },
     "EPS": {
+      "selector": "[id*='-{code}-EPSF|'], [id*='-{code}/'][id*='-EPSF|']",
       "label": "EPS(連)"
     },
     "年初来高値": {
+      "selector": "[id*='-{code}-YHPR|'], [id*='-{code}/'][id*='-YHPR|']",
       "label": "YH"
     },
     "年初来安値": {
+      "selector": "[id*='-{code}-YLPR|'], [id*='-{code}/'][id*='-YLPR|']",
       "label": "YL"
     },
-    "基準値": {
-      "label": "基準値",
-      "offset": 2
-    },
     "売気配": {
+      "selector": "[id*='-{code}-Q1AP|'], [id*='-{code}/'][id*='-Q1AP|']",
       "label": "売"
     },
     "買気配": {
+      "selector": "[id*='-{code}-Q1BP|'], [id*='-{code}/'][id*='-Q1BP|']",
       "label": "買"
     },
+    "売気配数量": {
+      "selector": "[id*='-{code}-AV|'], [id*='-{code}/'][id*='-AV|']"
+    },
+    "買気配数量": {
+      "selector": "[id*='-{code}-BV|'], [id*='-{code}/'][id*='-BV|']"
+    },
     "VWAP": {
+      "selector": "[id*='-{code}-VWAP|'], [id*='-{code}/'][id*='-VWAP|']",
       "label": "日通しVWAP"
     },
-    "_selector_の仕組み": "Qr1 は値の部品に comet-v-<任意>-<銘柄>/<市場>-<項目コード>||… という id を付けている(2026-12-04 frame0_masked.html で確認)。DPP=現在値、DYWP=前日比、DYWR=騰落率【推測:DYWR は指数欄でのみ確認】。{code} は銘柄コードに置き換わる。",
-    "現在値": {
-      "selector": "[id*='-{code}/'][id*='-DPP|']"
+    "基準値": {
+      "selector": "[id*='-{code}-DSP|'], [id*='-{code}/'][id*='-DSP|']"
     },
-    "前日比": {
-      "selector": "[id*='-{code}/'][id*='-DYWP|']"
+    "上限": {
+      "selector": "[id*='-{code}-DSPH|'], [id*='-{code}/'][id*='-DSPH|']",
+      "label": "上限"
     },
-    "騰落率": {
-      "selector": "[id*='-{code}/'][id*='-DYWR|']"
+    "下限": {
+      "selector": "[id*='-{code}-DSPL|'], [id*='-{code}/'][id*='-DSPL|']",
+      "label": "下限"
     },
-    "現在値時刻": {
-      "selector": "[id*='-{code}/'][id*='-DPP:T|']"
+    "前日終値": {
+      "selector": "[id*='-{code}-PRP|'], [id*='-{code}/'][id*='-PRP|']"
+    },
+    "Tick回数": {
+      "selector": "[id*='-{code}-NOTI|'], [id*='-{code}/'][id*='-NOTI|']",
+      "label": "Tick回数"
     }
   },
   "number_columns_regex": "^[+\\-]?[0-9,]+(\\.[0-9]+)?$",
-  "_画面の仕組み": "2026-12-04 確認。銘柄画面は contents.do / basecontserv.do / 1015a.do で読み込まれ、株価は socket.io(hangzh1)で更新される。値の位置(ラベルの隣か)は未確認【推測】。"
+  "_画面の仕組み": "2026-12-04 確認。銘柄の表は3番目のフレーム(frame2)にある。値は socket.io(hangzh1)で更新される。"
 }
