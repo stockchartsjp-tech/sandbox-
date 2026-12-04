@@ -76,7 +76,19 @@
     "VWAP": {
       "label": "日通しVWAP"
     },
-    "_未対応": "現在値・前日比・騰落率はラベルが無いため未設定。frame0_masked.html を見て selector を入れる。"
+    "_selector_の仕組み": "Qr1 は値の部品に comet-v-<任意>-<銘柄>/<市場>-<項目コード>||… という id を付けている(2026-12-04 frame0_masked.html で確認)。DPP=現在値、DYWP=前日比、DYWR=騰落率【推測:DYWR は指数欄でのみ確認】。{code} は銘柄コードに置き換わる。",
+    "現在値": {
+      "selector": "[id*='-{code}/'][id*='-DPP|']"
+    },
+    "前日比": {
+      "selector": "[id*='-{code}/'][id*='-DYWP|']"
+    },
+    "騰落率": {
+      "selector": "[id*='-{code}/'][id*='-DYWR|']"
+    },
+    "現在値時刻": {
+      "selector": "[id*='-{code}/'][id*='-DPP:T|']"
+    }
   },
   "number_columns_regex": "^[+\\-]?[0-9,]+(\\.[0-9]+)?$",
   "_画面の仕組み": "2026-12-04 確認。銘柄画面は contents.do / basecontserv.do / 1015a.do で読み込まれ、株価は socket.io(hangzh1)で更新される。値の位置(ラベルの隣か)は未確認【推測】。"

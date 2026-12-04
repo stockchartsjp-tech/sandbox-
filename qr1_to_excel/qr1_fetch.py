@@ -237,12 +237,21 @@ def open_code(page: Page, cfg: dict, code: str) -> None:
     page.wait_for_timeout(ci.get("wait_after_ms", 2000))
 
 
-def read_item(page: Page, cfg: dict, item: str) -> str | None:
+def read_item(page: Page, cfg: dict, item: str, code: str = "") -> str | None:
     spec = cfg.get("items", {}).get(item, {})
     if "selector" in spec:
-        fr = find_frame(page, spec.get("frame_url_contains"))
-        el = first_visible(fr, spec["selector"])
-        return el.inner_text() if el else None
+        # {code} は銘柄コードに置き換える。フレーム指定が無ければ全フレームを探す。
+        sel = spec["selector"].replace("{code}", code)
+        frames = ([find_frame(page, spec["frame_url_contains"])] if spec.get("frame_url_contains")
+                  else page.frames)
+        for fr in frames:
+            try:
+                el = first_visible(fr, sel)
+            except Exception:
+                continue
+            if el:
+                return el.inner_text()
+        return None
     label = spec.get("label", item)
     frames = [find_frame(page, spec["frame_url_contains"])] if spec.get("frame_url_contains") else page.frames
     for fr in frames:
@@ -403,7 +412,7 @@ def main() -> None:
                 try:
                     open_code(page, cfg, code)
                     for item in items:
-                        row[item] = to_value(read_item(page, cfg, item), number_re)
+                        row[item] = to_value(read_item(page, cfg, item, code), number_re)
                 except Exception as e:
                     print(f"[{code}] 失敗: {e}")
                 row[TIME_HEADER] = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
