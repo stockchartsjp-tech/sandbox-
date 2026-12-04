@@ -285,6 +285,8 @@ def inspect(ctx: BrowserContext, page: Page, cfg: dict, code: str | None, out_di
         except Exception:
             html = ""
         (out_dir / f"frame{i}.html").write_text(html, encoding="utf-8")
+        # 数字をすべて 9 に置き換えた版。相場の値を消して構造だけ共有するために使う。
+        (out_dir / f"frame{i}_masked.html").write_text(re.sub(r"[0-9０-９]", "9", html), encoding="utf-8")
         try:
             inputs = fr.evaluate("""() => Array.from(document.querySelectorAll('input,select,textarea,button'))
                 .map(e => ({tag: e.tagName, type: e.type, id: e.id, name: e.name,
