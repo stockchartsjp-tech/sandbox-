@@ -37,22 +37,35 @@ TIME_HEADER = "取得時刻"
 # Qr1 の銘柄画面は「O 3,410 9:00」「PER 11.2」のようにラベルの直後に値が並ぶ(2026-12-04 確認)。
 LABEL_LOOKUP_JS = r"""
 ([label, offset]) => {
-  const norm = s => (s || '').replace(/\s+/g, '').trim();
+  // 空白を除き、全角かっこを半角にそろえる
+  const norm = s => (s || '').replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')').trim();
+  // 「売買高(千株)」→「売買高」のように、かっこ書きの単位を除いたもの
+  const base = s => norm(s).replace(/\([^)]*\)/g, '');
+  const isUnit = s => /^\([^0-9]*\)$/.test(norm(s));   // (千株) (百万円) など数字を含まないかっこ書き
   const target = norm(label);
   const visible = el => el.getClientRects().length > 0;
   const leaves = Array.from(document.querySelectorAll('body *')).filter(
     el => el.children.length === 0 && norm(el.textContent) && visible(el)
            && !['SCRIPT', 'STYLE', 'OPTION'].includes(el.tagName));
-  // ラベルを含む要素(「売買高(千株)」のように子要素に分かれていてもよい)を探す
-  const all = Array.from(document.querySelectorAll('body *'));
-  const hit = all.find(el => visible(el) && norm(el.innerText) === target);
+  const all = Array.from(document.querySelectorAll('body *')).filter(visible);
+  // 1) 文字が完全に一致する要素 2) かっこ書きを除いて一致する要素
+  let hit = all.find(el => norm(el.innerText) === target);
+  if (!hit && base(target)) {
+    hit = all.find(el => base(el.innerText) === base(target));
+  }
   if (!hit) return null;
-  // ラベル要素の中にある最後の末端要素の位置
   let last = -1;
   leaves.forEach((lf, i) => { if (lf === hit || hit.contains(lf)) last = i; });
   if (last < 0) return null;
-  const v = leaves[last + offset];
-  return v ? v.textContent.trim() : null;
+  // ラベル直後の単位(かっこ書き)は飛ばして offset 個目を値とする
+  let k = last, n = 0;
+  while (n < offset) {
+    k += 1;
+    if (k >= leaves.length) return null;
+    if (isUnit(leaves[k].textContent)) continue;
+    n += 1;
+  }
+  return leaves[k].textContent.trim();
 }
 """
 
