@@ -78,6 +78,23 @@ python qr1_fetch.py --input 銘柄リスト.xlsx --output 今日の株価.xlsx
 | 値の位置 | ラベルの右隣 | `frame*.html` |
 | 画面の種類 | HTML で描かれている | 値が canvas 描画なら画面からは読めず、通信を読む方式に切り替える |
 
+## 普段の Edge につなぐ(--attach、おすすめ)
+
+スクリプトが自分で Edge を起動すると、Qr1 の画面が真っ白や灰色のまま進まないことがあります。その場合は、Edge を自分で起動してログインしておき、スクリプトはそこにつなぐだけにします。
+
+1. PowerShell で、Qr1 用の Edge を起動します。普段の Edge とは別の窓・別のログイン状態になります。
+   ```powershell
+   Start-Process msedge -ArgumentList '--remote-debugging-port=9222', "--user-data-dir=$env:LOCALAPPDATA\qr1_edge"
+   ```
+2. 開いた Edge で、普段どおり Qr1 にログインし、メイン画面を出します。ログイン状態はこのフォルダに残るので、次回からは省けることがあります。
+3. 別の PowerShell で実行します。
+   ```powershell
+   python qr1_fetch.py --attach --inspect 7203
+   python qr1_fetch.py --attach --input 銘柄リスト.xlsx
+   ```
+
+終わっても Edge は閉じません。`--user-data-dir` を付けずに普段の Edge そのものにつなぐ方法は、最近の Edge ではセキュリティ上の理由で動かないことがあります【推測】。
+
 ## Edge が起動しないとき
 
 Edge の窓が空白(about:blank)のまま進まず、コマンドプロンプトに「ブラウザを起動しました。」が出ない場合は、スクリプトが Edge を操作できていません。会社のPCでは、グループポリシーで Edge のリモート操作(RemoteDebuggingAllowed)が禁止されていることがあります【推測】。

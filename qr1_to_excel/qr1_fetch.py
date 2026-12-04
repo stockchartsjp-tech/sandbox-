@@ -156,6 +156,38 @@ def find_qr1_page(ctx: BrowserContext, fallback: Page) -> Page:
     return fallback
 
 
+def launch_browser(pw, args) -> BrowserContext:
+    """スクリプト専用の Edge を起動する(ログインは別途必要)。"""
+    launch_kw = dict(headless=args.headless)
+    if args.executable_path:
+        launch_kw["executable_path"] = args.executable_path
+    elif args.channel != "chromium":
+        launch_kw["channel"] = args.channel
+    print(f"ブラウザ({args.channel})を起動しています…(最大60秒)")
+    try:
+        ctx = pw.chromium.launch_persistent_context(str(args.profile), timeout=60_000, **launch_kw)
+    except Exception as e:
+        sys.exit(f"ブラウザを起動できませんでした: {type(e).__name__}: {str(e)[:300]}\n"
+                 "README の「普段の Edge につなぐ」の方法(--attach)を試してください。")
+    print("ブラウザを起動しました。")
+    return ctx
+
+
+def attach_browser(pw, port: int) -> tuple[BrowserContext, Page]:
+    """自分で起動してログイン済みの Edge につなぐ。終わってもブラウザは閉じない。"""
+    url = f"http://127.0.0.1:{port}"
+    print(f"起動中の Edge({url})につないでいます…")
+    try:
+        browser = pw.chromium.connect_over_cdp(url, timeout=30_000)
+    except Exception as e:
+        sys.exit(f"Edge につなげませんでした: {type(e).__name__}: {str(e)[:300]}\n"
+                 "README の「普段の Edge につなぐ」の手順で Edge を起動してから実行してください。")
+    ctx = browser.contexts[0]
+    page = find_qr1_page(ctx, ctx.pages[0] if ctx.pages else ctx.new_page())
+    print(f"つなぎました。対象の画面: {page.url}")
+    return ctx, page
+
+
 def login(page: Page, cfg: dict, manual: bool) -> None:
     open_url(page, cfg["login_url"])
     if manual:
@@ -306,6 +338,8 @@ def main() -> None:
     ap.add_argument("--config", type=Path, default=HERE / "qr1_config.json")
     ap.add_argument("--inspect", nargs="?", const="", metavar="CODE", help="画面構造の調査モード")
     ap.add_argument("--manual-login", action="store_true", help="ブラウザで手動ログインする")
+    ap.add_argument("--attach", nargs="?", type=int, const=9222, metavar="PORT",
+                    help="自分で起動したログイン済みの Edge につなぐ(既定ポート 9222)")
     ap.add_argument("--channel", default="msedge", help="ブラウザ(既定 msedge。テスト時は chromium)")
     ap.add_argument("--profile", type=Path, default=HERE / ".qr1_profile",
                     help="ログイン状態を保存するフォルダ(次回ログインを省ける場合がある)")
@@ -329,23 +363,17 @@ def main() -> None:
         print(f"{len(codes)} 銘柄 × {len(items)} 項目: {items}")
 
     with sync_playwright() as pw:
-        launch_kw = dict(headless=args.headless)
-        if args.executable_path:
-            launch_kw["executable_path"] = args.executable_path
-        elif args.channel != "chromium":
-            launch_kw["channel"] = args.channel
-        print(f"ブラウザ({args.channel})を起動しています…(最大60秒)")
+        if args.attach:
+            ctx, page = attach_browser(pw, args.attach)
+            owns_browser = False
+        else:
+            ctx = launch_browser(pw, args)
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            owns_browser = True
         try:
-            ctx = pw.chromium.launch_persistent_context(str(args.profile), timeout=60_000, **launch_kw)
-        except Exception as e:
-            sys.exit(f"ブラウザを起動できませんでした: {type(e).__name__}: {str(e)[:300]}\n"
-                     "Edge が空白(about:blank)のまま止まる場合、会社のポリシーで自動操作が"
-                     "禁止されている可能性があります。README の「Edge が起動しないとき」を参照。")
-        print("ブラウザを起動しました。")
-        page = ctx.pages[0] if ctx.pages else ctx.new_page()
-        try:
-            login(page, cfg, args.manual_login)
-            page = find_qr1_page(ctx, page)
+            if owns_browser:
+                login(page, cfg, args.manual_login)
+                page = find_qr1_page(ctx, page)
 
             if args.inspect is not None:
                 inspect(ctx, page, cfg, args.inspect or None, HERE / "inspect_out")
@@ -367,7 +395,8 @@ def main() -> None:
                 results[code] = row
                 print(f"[{code}] {row}")
         finally:
-            ctx.close()
+            if owns_browser:
+                ctx.close()
 
     out = args.output or Path(f"結果_{dt.datetime.now():%Y%m%d_%H%M}.xlsx")
     write_output(args.input, out, codes, items, results)
