@@ -152,7 +152,7 @@ def open_url(page: Page, url: str) -> bool:
         page.goto(url, wait_until="domcontentloaded", timeout=60_000)
         return True
     except Exception as e:
-        print(f"自動で開けませんでした({type(e).__name__})。"
+        print(f"自動で開けませんでした({type(e).__name__}: {str(e).splitlines()[0][:200]})。"
               f"開いている Edge のアドレス欄に次の URL を貼ってください:\n  {url}")
         return False
 
