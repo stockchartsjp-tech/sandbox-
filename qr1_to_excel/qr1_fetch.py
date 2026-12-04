@@ -301,6 +301,7 @@ def inspect(ctx: BrowserContext, page: Page, cfg: dict, code: str | None, out_di
 
     page.screenshot(path=str(out_dir / "screen.png"), full_page=True)
     summary = []
+    all_ids = []
     for i, fr in enumerate(page.frames):
         try:
             html = fr.content()
@@ -315,8 +316,26 @@ def inspect(ctx: BrowserContext, page: Page, cfg: dict, code: str | None, out_di
                             placeholder: e.placeholder, visible: !!(e.offsetWidth || e.offsetHeight)}))""")
         except Exception:
             inputs = []
-        summary.append({"index": i, "url": fr.url, "name": fr.name, "inputs": inputs})
+        summary.append({"index": i, "url": fr.url, "name": fr.name, "inputs": inputs,
+                        "has_quote_table": "Tick" in html})
+        # id の付いた短い表示要素の一覧(数字は 9 に伏せる)。値の部品の id を探すのに使う。
+        try:
+            ids = fr.evaluate("""() => Array.from(document.querySelectorAll('[id]'))
+                .filter(e => e.getClientRects().length > 0)
+                .map(e => ({id: e.id, tag: e.tagName, cls: e.className && e.className.baseVal === undefined ? e.className : '',
+                            text: (e.innerText || '').trim().slice(0, 30)}))
+                .filter(x => x.text && x.text.length <= 30)""")
+        except Exception:
+            ids = []
+        for x in ids:
+            x["text"] = re.sub(r"[0-9０-９]", "9", x["text"])
+            x["frame"] = i
+        all_ids.extend(ids)
 
+    (out_dir / "ids_masked.json").write_text(json.dumps(all_ids, ensure_ascii=False, indent=1), encoding="utf-8")
+    for f in summary:
+        if f["has_quote_table"]:
+            print(f"銘柄の表があるのは frame{f['index']} です({f['url'][:80]})")
     (out_dir / "frames.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     (out_dir / "responses.json").write_text(json.dumps(responses, ensure_ascii=False, indent=2), encoding="utf-8")
     (out_dir / "websocket.json").write_text(json.dumps(ws_frames, ensure_ascii=False, indent=2), encoding="utf-8")
