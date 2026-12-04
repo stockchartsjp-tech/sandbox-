@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
-from playwright.sync_api import Frame, Page, sync_playwright
+from playwright.sync_api import BrowserContext, Frame, Page, sync_playwright
 
 HERE = Path(__file__).resolve().parent
 CODE_HEADER_CANDIDATES = ("コード", "銘柄コード", "code", "Code")
@@ -131,10 +131,35 @@ def first_visible(frame: Frame, selector: str):
     return None
 
 
+def open_url(page: Page, url: str) -> bool:
+    """URL を開く。読み込み完了を待ちすぎて止まらないよう、HTMLが届いた時点で戻る。"""
+    print(f"開いています: {url}")
+    try:
+        page.bring_to_front()
+        page.goto(url, wait_until="domcontentloaded", timeout=60_000)
+        return True
+    except Exception as e:
+        print(f"自動で開けませんでした({type(e).__name__})。"
+              f"開いている Edge のアドレス欄に次の URL を貼ってください:\n  {url}")
+        return False
+
+
+def find_qr1_page(ctx: BrowserContext, fallback: Page) -> Page:
+    """Qr1 のメイン画面(別ウィンドウで開くことがある)を探す。"""
+    pages = list(ctx.pages)
+    for pg in reversed(pages):
+        if "qrx.do" in pg.url:
+            return pg
+    for pg in reversed(pages):
+        if "quick.co.jp" in pg.url:
+            return pg
+    return fallback
+
+
 def login(page: Page, cfg: dict, manual: bool) -> None:
-    page.goto(cfg["login_url"])
+    open_url(page, cfg["login_url"])
     if manual:
-        input("ブラウザでログインし、Qr1 の画面が出たら Enter を押してください… ")
+        input("Edge でログインし、Qr1 のメイン画面が出たらここで Enter を押してください… ")
         return
 
     user = os.environ.get("QR1_USER") or input("Qr1 ユーザーID: ")
@@ -187,7 +212,7 @@ def read_item(page: Page, cfg: dict, item: str) -> str | None:
 
 # ---------------------------------------------------------------- 調査モード
 
-def inspect(page: Page, cfg: dict, code: str | None, out_dir: Path) -> None:
+def inspect(ctx: BrowserContext, page: Page, cfg: dict, code: str | None, out_dir: Path) -> None:
     """画面の構造(フレーム・入力欄・HTML・通信)を保存し、設定を書くための材料にする。
 
     保存物には Qr1 の相場データが含まれる。社外に出さない・リポジトリに入れないこと。
@@ -205,12 +230,14 @@ def inspect(page: Page, cfg: dict, code: str | None, out_dir: Path) -> None:
             responses.append({"url": resp.url, "status": resp.status, "content_type": ct, "body_head": body})
 
     ws_frames = []
-    page.on("response", on_response)
+    ctx.on("response", on_response)
     page.on("websocket", lambda ws: ws.on("framereceived", lambda p: ws_frames.append(
         {"url": ws.url, "payload_head": str(p)[:2000]}) if len(ws_frames) < 200 else None))
 
-    page.goto(cfg["screen_url"])
-    page.wait_for_timeout(5000)
+    if "qrx.do" not in page.url:
+        open_url(page, cfg["screen_url"])
+        page.wait_for_timeout(5000)
+    print(f"調査する画面: {page.url}")
     if code:
         try:
             open_code(page, cfg, code)
@@ -311,12 +338,14 @@ def main() -> None:
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         try:
             login(page, cfg, args.manual_login)
+            page = find_qr1_page(ctx, page)
 
             if args.inspect is not None:
-                inspect(page, cfg, args.inspect or None, HERE / "inspect_out")
+                inspect(ctx, page, cfg, args.inspect or None, HERE / "inspect_out")
                 return
 
-            page.goto(cfg["screen_url"])
+            if "qrx.do" not in page.url:
+                open_url(page, cfg["screen_url"])
             page.wait_for_timeout(3000)
             results: dict[str, dict] = {}
             for code in codes:
