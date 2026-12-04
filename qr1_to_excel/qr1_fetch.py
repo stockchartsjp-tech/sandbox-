@@ -31,30 +31,28 @@ HERE = Path(__file__).resolve().parent
 CODE_HEADER_CANDIDATES = ("コード", "銘柄コード", "code", "Code")
 TIME_HEADER = "取得時刻"
 
-# 画面上で「ラベル文字列」を探し、その隣の値を返す。
-# 表(td/th)と、ラベル要素の次の兄弟要素の両方を試す。
+# 画面上で「ラベル文字列」を探し、その後ろにある値を返す。
+# 画面の文字を「見えている末端要素」の並び(文書順)として扱い、
+# ラベルの offset 個あとの要素を値とみなす(既定 1 = すぐ後ろ)。
+# Qr1 の銘柄画面は「O 3,410 9:00」「PER 11.2」のようにラベルの直後に値が並ぶ(2026-12-04 確認)。
 LABEL_LOOKUP_JS = r"""
-(label) => {
+([label, offset]) => {
   const norm = s => (s || '').replace(/\s+/g, '').trim();
   const target = norm(label);
+  const visible = el => el.getClientRects().length > 0;
+  const leaves = Array.from(document.querySelectorAll('body *')).filter(
+    el => el.children.length === 0 && norm(el.textContent) && visible(el)
+           && !['SCRIPT', 'STYLE', 'OPTION'].includes(el.tagName));
+  // ラベルを含む要素(「売買高(千株)」のように子要素に分かれていてもよい)を探す
   const all = Array.from(document.querySelectorAll('body *'));
-  for (const el of all) {
-    if (el.children.length > 0) continue;            // 末端要素だけ見る
-    if (norm(el.textContent) !== target) continue;
-    // 1) 表のセルなら右隣のセル
-    const cell = el.closest('td,th');
-    if (cell && cell.nextElementSibling) {
-      const v = cell.nextElementSibling.innerText.trim();
-      if (v) return v;
-    }
-    // 2) 次の兄弟要素、だめなら親の次の兄弟要素
-    let n = el.nextElementSibling || (el.parentElement && el.parentElement.nextElementSibling);
-    if (n) {
-      const v = n.innerText.trim();
-      if (v) return v;
-    }
-  }
-  return null;
+  const hit = all.find(el => visible(el) && norm(el.innerText) === target);
+  if (!hit) return null;
+  // ラベル要素の中にある最後の末端要素の位置
+  let last = -1;
+  leaves.forEach((lf, i) => { if (lf === hit || hit.contains(lf)) last = i; });
+  if (last < 0) return null;
+  const v = leaves[last + offset];
+  return v ? v.textContent.trim() : null;
 }
 """
 
@@ -101,7 +99,9 @@ def normalize_code(v) -> str:
 def to_value(text: str | None, number_re: re.Pattern):
     if text is None:
         return None
-    t = text.strip()
+    t = text.strip().translate(str.maketrans({"−": "-", "－": "-", "＋": "+", "，": ","}))
+    if t.endswith("%") and number_re.match(t[:-1]):
+        t = t[:-1]  # -0.55% → -0.55(単位は%のまま)
     if number_re.match(t):
         try:
             return float(t.replace(",", "")) if "." in t else int(t.replace(",", ""))
@@ -234,7 +234,7 @@ def read_item(page: Page, cfg: dict, item: str) -> str | None:
     frames = [find_frame(page, spec["frame_url_contains"])] if spec.get("frame_url_contains") else page.frames
     for fr in frames:
         try:
-            v = fr.evaluate(LABEL_LOOKUP_JS, label)
+            v = fr.evaluate(LABEL_LOOKUP_JS, [label, int(spec.get("offset", 1))])
         except Exception:
             continue
         if v:
